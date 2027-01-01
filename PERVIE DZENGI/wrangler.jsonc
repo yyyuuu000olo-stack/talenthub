@@ -1,0 +1,8 @@
+{
+  "name": "talenthub",
+  "compatibility_date": "2024-12-17",
+  "main": "_worker.js",
+  "assets": {
+    "directory": "."
+  }
+}
