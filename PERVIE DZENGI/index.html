@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentHub — Платформа поиска специалистов</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-full flex flex-col text-slate-800">
+
+    <!-- НАВИГАЦИЯ -->
+    <header class="sticky top-0 z-40 glass border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="resetFilters()">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">TalentHub</span>
+            </div>
+
+            <!-- Поиск -->
+            <div class="hidden md:flex flex-1 max-w-md relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="searchInput" oninput="handleSearch(event)" placeholder="Найти дизайнера, программиста..." 
+                    class="w-full pl-10 pr-4 py-2 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border-transparent focus:border-indigo-500 rounded-xl text-sm transition outline-none border focus:ring-2 focus:ring-indigo-100">
+            </div>
+
+            <!-- Кнопки действий -->
+            <div class="flex items-center gap-3">
+                <button onclick="openOffersModal()" class="relative p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl transition">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="offersBadge" class="hidden absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                </button>
+                <button onclick="openCreateModal()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow-sm shadow-indigo-200 transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Создать анкету</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ШАПКА И ФИЛЬТРЫ -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 w-full">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Каталог специалистов</h1>
+                <p class="text-slate-500 text-sm mt-1">Все анкеты сохраняются в базе данных Cloudflare</p>
+            </div>
+            
+            <!-- Категории -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 custom-scroll" id="categoryChips">
+                <button onclick="filterCategory('Все')" class="cat-chip active px-3.5 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white transition">Все</button>
+                <button onclick="filterCategory('Разработка')" class="cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Разработка</button>
+                <button onclick="filterCategory('Дизайн')" class="cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Дизайн</button>
+                <button onclick="filterCategory('Маркетинг')" class="cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Маркетинг</button>
+                <button onclick="filterCategory('Копирайтинг')" class="cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Копирайтинг</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- СПИСОК АНКЕТ -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+        <div id="loadingState" class="text-center py-12">
+            <div class="animate-spin w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full mx-auto mb-3"></div>
+            <p class="text-sm text-slate-500 font-medium">Загрузка данных из Cloudflare...</p>
+        </div>
+
+        <div id="profilesGrid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Сюда вставляются карточки -->
+        </div>
+
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="user-x" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-semibold text-slate-900">Анкеты пока не созданы</h3>
+            <p class="text-sm text-slate-500 mt-1">Будьте первым, кто опубликует анкету в облаке!</p>
+        </div>
+    </main>
+
+    <!-- ПОДВАЛ -->
+    <footer class="border-t border-slate-200 bg-white py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            &copy; 2025 TalentHub. Работает на серверах Cloudflare Pages & KV.
+        </div>
+    </footer>
+
+    <!-- ОКНО 1: СОЗДАНИЕ АНКЕТЫ -->
+    <div id="createModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 my-8">
+            <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900">Публикация анкеты в Cloudflare</h3>
+                <button onclick="closeCreateModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <form id="profileForm" onsubmit="handleCreateProfile(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Ваше имя</label>
+                        <input type="text" id="formName" required placeholder="Константин К." class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Категория</label>
+                        <select id="formCategory" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500 bg-white">
+                            <option value="Разработка">Разработка</option>
+                            <option value="Дизайн">Дизайн</option>
+                            <option value="Маркетинг">Маркетинг</option>
+                            <option value="Копирайтинг">Копирайтинг</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Специализация</label>
+                    <input type="text" id="formRole" required placeholder="Frontend React разработчик" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Ставка оплаты</label>
+                        <input type="text" id="formRate" required placeholder="1 500 ₽ / час" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Локация</label>
+                        <input type="text" id="formLocation" required placeholder="Удаленно / Москва" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- ФОТО: Аватарка -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Фотография профиля</label>
+                    <div class="flex items-center gap-3">
+                        <img id="avatarPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" class="w-12 h-12 rounded-full object-cover border border-slate-200">
+                        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition">
+                            Выбрать аватар
+                            <input type="file" accept="image/*" class="hidden" onchange="previewImage(event, 'avatarPreview')">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- ФОТО: Пример работы -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Скриншот / Пример работы (Портфолио)</label>
+                    <div class="border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-xl p-3 text-center cursor-pointer relative transition group">
+                        <input type="file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="previewImage(event, 'portfolioPreview')">
+                        <img id="portfolioPreview" class="hidden w-full h-32 object-cover rounded-lg mb-2">
+                        <div id="uploadPlaceholder" class="py-4">
+                            <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-slate-400 group-hover:text-indigo-500 mb-1 transition"></i>
+                            <span class="text-xs text-slate-500">Кликните, чтобы прикрепить фото работы</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">Навыки (через запятую)</label>
+                    <input type="text" id="formSkills" placeholder="Figma, React, Tailwind, Git" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wider">О себе</label>
+                    <textarea id="formBio" rows="3" required placeholder="Кратко расскажите об опыте..." class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Отмена</button>
+                    <button type="submit" id="submitBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-100 transition">Опубликовать в сеть</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ОКНО 2: ПРЕДЛОЖИТЬ РАБОТУ -->
+    <div id="offerModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-bold text-slate-900">Предложить задачу</h3>
+                <button onclick="closeOfferModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div id="candidateSummary" class="bg-slate-50 p-3 rounded-xl flex items-center gap-3 mb-4"></div>
+
+            <form onsubmit="handleSendOffer(event)" class="space-y-3">
+                <input type="hidden" id="offerCandidateId">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Название проекта</label>
+                    <input type="text" id="offerTitle" required placeholder="Создать сайт-визитку" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Бюджет (₽)</label>
+                    <input type="text" id="offerBudget" required placeholder="25 000 ₽" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Описание и контакт (TG/Email)</label>
+                    <textarea id="offerMessage" rows="3" required placeholder="Привет! Есть проект. Свяжись со мной в TG: @username" class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-100 transition mt-2">
+                    Отправить предложение
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ОКНО 3: ВХОДЯЩИЕ ОТКЛИКИ -->
+    <div id="inboxModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-bold text-slate-900">Предложения работы</h3>
+                    <span id="inboxCount" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <button onclick="closeOffersModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div id="offersList" class="flex-1 overflow-y-auto space-y-3 custom-scroll pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ЛОГИКА ДЛЯ СВЯЗКИ С CLOUDFLARE -->
+    <script>
+        let state = {
+            profiles: [],
+            offers: JSON.parse(localStorage.getItem('th_offers')) || [],
+            activeCategory: "Все",
+            searchQuery: ""
+        };
+
+        // Запуск при открытии страницы
+        document.addEventListener('DOMContentLoaded', async () => {
+            await fetchProfilesFromServer();
+            updateOffersBadge();
+            lucide.createIcons();
+        });
+
+        // 1. Получение всех анкет из Cloudflare KV
+        async function fetchProfilesFromServer() {
+            const loading = document.getElementById('loadingState');
+            const grid = document.getElementById('profilesGrid');
+            
+            try {
+                const response = await fetch('/api/profiles');
+                if (response.ok) {
+                    state.profiles = await response.json();
+                } else {
+                    console.warn("Сервер Cloudflare вернул статус ошибки, используем пустой список.");
+                    state.profiles = [];
+                }
+            } catch (e) {
+                console.log("Локальный режим или ошибка сети к /api/profiles:", e);
+                // Заглушка, если файл открыт просто двойным кликом на компьютере
+                state.profiles = JSON.parse(localStorage.getItem('th_profiles_local')) || [];
+            } finally {
+                loading.classList.add('hidden');
+                grid.classList.remove('hidden');
+                renderProfiles();
+            }
+        }
+
+        // 2. Отправка новой анкеты с фото в Cloudflare
+        async function handleCreateProfile(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerText;
+            submitBtn.innerText = "Загружаем в облако...";
+            submitBtn.disabled = true;
+
+            const avatarSrc = document.getElementById('avatarPreview').src;
+            const portfolioImg = document.getElementById('portfolioPreview');
+            const portfolioSrc = !portfolioImg.classList.contains('hidden') ? portfolioImg.src : null;
+
+            const newProfile = {
+                id: Date.now().toString(),
+                name: document.getElementById('formName').value,
+                category: document.getElementById('formCategory').value,
+                role: document.getElementById('formRole').value,
+                rate: document.getElementById('formRate').value,
+                location: document.getElementById('formLocation').value,
+                skills: document.getElementById('formSkills').value.split(',').map(s => s.trim()).filter(Boolean),
+                bio: document.getElementById('formBio').value,
+                avatar: avatarSrc,
+                portfolio: portfolioSrc
+            };
+
+            try {
+                // Запрос к бэкенду Cloudflare
+                const res = await fetch('/api/profiles', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newProfile)
+                });
+
+                if (res.ok) {
+                    await fetchProfilesFromServer();
+                    closeCreateModal();
+                    e.target.reset();
+                    alert("Анкета сохранена на сервере Cloudflare!");
+                } else {
+                    throw new Error("Ошибка KV базы");
+                }
+            } catch (err) {
+                // Фоллбэк на случай, если открыто локально без сервера
+                state.profiles.unshift(newProfile);
+                localStorage.setItem('th_profiles_local', JSON.stringify(state.profiles));
+                renderProfiles();
+                closeCreateModal();
+                e.target.reset();
+                alert("Анкета сохранена! (Внимание: если вы тестируете без деплоя в Cloudflare Pages, данные сохранились локально).");
+            } finally {
+                submitBtn.innerText = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Отрисовка анкет на странице
+        function renderProfiles() {
+            const grid = document.getElementById('profilesGrid');
+            const empty = document.getElementById('emptyState');
+            grid.innerHTML = '';
+
+            const filtered = state.profiles.filter(p => {
+                const matchesCat = state.activeCategory === 'Все' || p.category === state.activeCategory;
+                const matchesSearch = p.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || 
+                                      p.role.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
+                                      p.skills.some(s => s.toLowerCase().includes(state.searchQuery.toLowerCase()));
+                return matchesCat && matchesSearch;
+            });
+
+            if(filtered.length === 0) {
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                filtered.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = "bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col group";
+                    card.innerHTML = `
+                        ${p.portfolio ? `
+                            <div class="h-40 w-full bg-slate-100 overflow-hidden relative">
+                                <img src="${p.portfolio}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <span class="absolute top-3 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 shadow-sm">${p.category}</span>
+                            </div>
+                        ` : ''}
+
+                        <div class="p-5 flex-1 flex flex-col">
+                            <div class="flex items-start gap-3">
+                                <img src="${p.avatar}" class="w-12 h-12 rounded-full object-cover border-2 border-indigo-100 shrink-0">
+                                <div class="flex-1 min-w-0">
+                                    <h3 class="text-base font-bold text-slate-900 truncate">${p.name}</h3>
+                                    <p class="text-xs font-medium text-indigo-600 truncate">${p.role}</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">${p.location}</p>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-slate-600 mt-3 line-clamp-2 leading-relaxed">${p.bio}</p>
+
+                            <div class="flex flex-wrap gap-1.5 mt-3">
+                                ${p.skills.map(s => `<span class="bg-slate-100 text-slate-600 text-[11px] font-medium px-2 py-0.5 rounded-md">${s}</span>`).join('')}
+                            </div>
+
+                            <div class="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <span class="block text-[10px] text-slate-400 uppercase font-semibold">Ставка</span>
+                                    <span class="text-sm font-bold text-slate-900">${p.rate}</span>
+                                </div>
+                                <button onclick="openOfferModal('${p.id}')" class="px-3.5 py-1.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-medium transition flex items-center gap-1.5">
+                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                    <span>Предложить</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // Загрузка фото в Base64 для передачи в Cloudflare
+        function previewImage(event, targetId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(targetId);
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                const placeholder = document.getElementById('uploadPlaceholder');
+                if(placeholder && targetId === 'portfolioPreview') placeholder.classList.add('hidden');
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // Фильтры и поиск
+        function handleSearch(e) {
+            state.searchQuery = e.target.value;
+            renderProfiles();
+        }
+
+        function filterCategory(cat) {
+            state.activeCategory = cat;
+            document.querySelectorAll('.cat-chip').forEach(el => {
+                if(el.textContent === cat) {
+                    el.className = "cat-chip active px-3.5 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white transition";
+                } else {
+                    el.className = "cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition";
+                }
+            });
+            renderProfiles();
+        }
+
+        function resetFilters() {
+            state.searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            filterCategory('Все');
+        }
+
+        // Модалки
+        function openCreateModal() { document.getElementById('createModal').classList.remove('hidden'); }
+        function closeCreateModal() { document.getElementById('createModal').classList.add('hidden'); }
+
+        function openOfferModal(candidateId) {
+            const candidate = state.profiles.find(p => p.id === candidateId);
+            if(!candidate) return;
+
+            document.getElementById('offerCandidateId').value = candidate.id;
+            document.getElementById('candidateSummary').innerHTML = `
+                <img src="${candidate.avatar}" class="w-9 h-9 rounded-full object-cover">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-800">${candidate.name}</h4>
+                    <p class="text-[11px] text-indigo-600">${candidate.role}</p>
+                </div>
+            `;
+            document.getElementById('offerModal').classList.remove('hidden');
+        }
+        function closeOfferModal() { document.getElementById('offerModal').classList.add('hidden'); }
+
+        function handleSendOffer(e) {
+            e.preventDefault();
+            const candidateId = document.getElementById('offerCandidateId').value;
+            const candidate = state.profiles.find(p => p.id === candidateId);
+
+            const offer = {
+                id: Date.now().toString(),
+                candidateId: candidateId,
+                candidateName: candidate.name,
+                title: document.getElementById('offerTitle').value,
+                budget: document.getElementById('offerBudget').value,
+                message: document.getElementById('offerMessage').value,
+                status: 'pending'
+            };
+
+            state.offers.unshift(offer);
+            localStorage.setItem('th_offers', JSON.stringify(state.offers));
+            updateOffersBadge();
+            closeOfferModal();
+            e.target.reset();
+            alert("Предложение отправлено кандидату!");
+        }
+
+        function openOffersModal() {
+            renderOffers();
+            document.getElementById('inboxModal').classList.remove('hidden');
+        }
+        function closeOffersModal() { document.getElementById('inboxModal').classList.add('hidden'); }
+
+        function renderOffers() {
+            const list = document.getElementById('offersList');
+            document.getElementById('inboxCount').textContent = state.offers.length;
+            list.innerHTML = '';
+
+            if(state.offers.length === 0) {
+                list.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">Нет предложений</div>`;
+                return;
+            }
+
+            state.offers.forEach(offer => {
+                const item = document.createElement('div');
+                item.className = "p-4 border border-slate-200 rounded-xl bg-slate-50/50 flex flex-col gap-2";
+                
+                let statusBadge = '';
+                if(offer.status === 'accepted') statusBadge = '<span class="text-[11px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-semibold">Принято ✅</span>';
+                else if(offer.status === 'rejected') statusBadge = '<span class="text-[11px] text-rose-600 bg-rose-50 px-2 py-0.5 rounded font-semibold">Отклонено ❌</span>';
+                else statusBadge = '<span class="text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded font-semibold">Ожидает ответа ⏳</span>';
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">Кому: <b>${offer.candidateName}</b></span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-900">${offer.budget}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900">${offer.title}</h4>
+                    <p class="text-xs text-slate-600">${offer.message}</p>
+                    
+                    ${offer.status === 'pending' ? `
+                        <div class="flex gap-2 mt-2 pt-2 border-t border-slate-200/60">
+                            <button onclick="setOfferStatus('${offer.id}', 'accepted')" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition">Принять ✅</button>
+                            <button onclick="setOfferStatus('${offer.id}', 'rejected')" class="flex-1 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-xs font-medium transition">Отклонить ❌</button>
+                        </div>
+                    ` : ''}
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function setOfferStatus(offerId, status) {
+            const offer = state.offers.find(o => o.id === offerId);
+            if(offer) {
+                offer.status = status;
+                localStorage.setItem('th_offers', JSON.stringify(state.offers));
+                renderOffers();
+                updateOffersBadge();
+            }
+        }
+
+        function updateOffersBadge() {
+            const badge = document.getElementById('offersBadge');
+            const hasPending = state.offers.some(o => o.status === 'pending');
+            if(hasPending) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
